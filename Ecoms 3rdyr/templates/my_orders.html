@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Orders</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        .status-pending { color: orange; }
+        .status-approved { color: green; }
+        .status-shipped { color: green; }
+        .status-delivered { color: blue; }
+        .status-cancelled { color: red; }
+        .notify-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .notify-btn:hover { opacity: 0.8; }
+        table img {
+            width: 80px;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>My Orders</h1>
+    <a href="{{ url_for('my_orders_delivered') }}">
+        <button style="padding:10px; margin-bottom:20px;">To Review</button>
+    </a>
+    {% if orders %}
+        <table>
+            <tr>
+                <th>Product</th>
+                <th>Image</th>
+                <th>Variant</th>
+                <th>Quantity</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            {% for order in orders %}
+                <tr>
+                    <td>{{ order.product_name }}</td>
+                    <td>
+                        {% if order.image_url %}
+                            {% if order.image_url.startswith('http') %}
+                                <img src="{{ order.image_url }}" alt="{{ order.product_name }}">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='images/' + order.image_url) }}" alt="{{ order.product_name }}">
+                            {% endif %}
+                        {% else %}
+                            <img src="https://via.placeholder.com/80" alt="No Image">
+                        {% endif %}
+                    </td>
+                    <td>{{ order.color }}</td>
+                    <td>{{ order.quantity }}</td>
+                    <td>
+    {% if order.delivery_status == 'returned_to_seller' %}
+        <span style="color: red; font-weight: bold;">Returned to Seller</span>
+    {% elif order.delivery_status == 'ready_for_delivery' %}
+        <span style="color: orange; font-weight: bold;">Ready for Delivery</span>
+    {% elif order.delivery_status == 'out_for_delivery' %}
+        <span style="color: green; font-weight: bold;">Out for Delivery</span>
+    {% elif order.status == 'ready_to_delivery' %}
+        <span style="color: green; font-weight: bold;">Ready to Delivery</span>
+    {% elif order.status == 'shipped' %}
+        <span style="color: blue; font-weight: bold;">Shipped</span>
+    {% else %}
+        {{ order.status|capitalize }}
+    {% endif %}
+</td>
+
+
+                    
+                    <td>
+                        {% if order.status in ['pending', 'approved'] %}
+                            <!-- Cancel Order -->
+                            <form method="POST" action="{{ url_for('cancel_order', order_id=order.id) }}" style="display:inline;">
+                                <button type="submit" class="notify-btn" style="background-color: gray;">❌ Cancel</button>
+                            </form>
+                        {% endif %}
+
+                        {% if order.buyer_notified == 0 %}
+                            <form method="POST" action="{{ url_for('notify_order', order_id=order.id) }}" style="display:inline;">
+                                <button type="submit" class="notify-btn">🔔 Notify Me</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>You have no active orders yet.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('index') }}">Continue Shopping</a>
+</body>
+</html>

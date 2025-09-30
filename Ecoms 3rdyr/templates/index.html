@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Shop</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .notification {
+            background-color: #f9edbe;
+            border: 1px solid #f0c36d;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            color: #856404;
+            font-weight: bold;
+        }
+
+        /* 🔥 GRID CONTAINER for products */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            list-style-type: none;
+            padding: 0;
+        }
+
+        /* Each product card */
+        .product {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            background: #fff;
+            position: relative;
+            text-align: center;
+            transition: box-shadow 0.3s ease;
+        }
+        .product:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .product img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+
+        /* Thumbnails */
+        .thumbnails {
+            margin-top: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .thumbnails img {
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            opacity: 0.7;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        .thumbnails img:hover {
+            opacity: 1;
+            border-color: #888;
+        }
+
+        .variant-details {
+            font-size: 13px;
+            margin-top: 5px;
+            color: #555;
+        }
+
+        /* Heart button */
+        .heart-btn {
+            cursor: pointer;
+            font-size: 22px;
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            transition: transform 0.2s ease;
+        }
+        .heart-btn:hover {
+            transform: scale(1.2);
+        }
+    </style>
+
+    <script>
+        // Change main image for variants
+        function changeMainImage(productId, imageUrl, details) {
+            document.getElementById("main-image-" + productId).src = imageUrl;
+            document.getElementById("variant-details-" + productId).innerText = details;
+        }
+
+        // Toggle like/unlike
+        async function toggleLike(productId, element) {
+            try {
+                const response = await fetch(`/toggle_like/${productId}`, { method: 'POST' });
+                const data = await response.json();
+
+                if (data.success) {
+                    element.innerText = data.liked ? "❤️" : "🤍";
+                    alert(data.message);
+                } else {
+                    alert("Error: " + data.message);
+                }
+            } catch (error) {
+                console.error("Error toggling like:", error);
+                alert("Something went wrong.");
+            }
+        }
+    </script>
+</head>
+
+<body>
+<h1>Welcome to My Shop</h1>
+
+{% if 'username' in session %}
+    <p>Hello, {{ session['username'] }}!</p>
+    <a href="{{ url_for('profile') }}">Profile</a> |
+    <a href="{{ url_for('logout') }}">Logout</a> |
+    <a href="{{ url_for('cart') }}">My Cart</a> |
+    <a href="{{ url_for('my_orders') }}">My Orders</a>
+
+    {% if session.get('is_seller') %}
+        | <a href="{{ url_for('seller_dashboard') }}">My Store</a>
+    {% endif %}
+
+    {% if has_activity %}
+        <div class="notification">
+            🔔 There is an activity in your orders! 
+            {% if session.get('is_seller') %}
+                Check your <a href="{{ url_for('seller_orders') }}">Seller Orders</a>.
+            {% else %}
+                Check your <a href="{{ url_for('my_orders') }}">My Orders</a>.
+            {% endif %}
+        </div>
+    {% endif %}
+{% else %}
+    <a href="{{ url_for('login') }}">Login</a> |
+    <a href="{{ url_for('register') }}">Register</a>
+{% endif %}
+
+<hr>
+
+<form method="GET" action="{{ url_for('index') }}">
+    <label for="category">Filter by Category:</label>
+    <select name="category" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        <option value="Mobile Phones & Accessories"
+            {% if request.args.get('category') == "Mobile Phones & Accessories" %}selected{% endif %}>
+            Mobile Phones & Accessories
+        </option>
+        <option value="Laptops, Desktops & Monitors"
+            {% if request.args.get('category') == "Laptops, Desktops & Monitors" %}selected{% endif %}>
+            Laptops, Desktops & Monitors
+        </option>
+        <option value="Audio & Video Equipment"
+            {% if request.args.get('category') == "Audio & Video Equipment" %}selected{% endif %}>
+            Audio & Video Equipment
+        </option>
+        <option value="Smart Home Devices"
+            {% if request.args.get('category') == "Smart Home Devices" %}selected{% endif %}>
+            Smart Home Devices
+        </option>
+        <option value="Cameras & Photography"
+            {% if request.args.get('category') == "Cameras & Photography" %}selected{% endif %}>
+            Cameras & Photography
+        </option>
+        <option value="Wearable Technology"
+            {% if request.args.get('category') == "Wearable Technology" %}selected{% endif %}>
+            Wearable Technology
+        </option>
+    </select>
+</form>
+
+<hr>
+
+<!-- 🌟 Featured Products -->
+<h2>🌟 Featured Products</h2>
+<ul class="product-grid">
+    {% for product in featured_products %}
+        <li class="product">
+            {% if product.is_featured %}
+                <span style="background: gold; color: black; padding: 2px 5px; border-radius: 3px; font-weight: bold; position: absolute; top: 8px; left: 8px;">
+                    🌟 Featured
+                </span>
+            {% endif %}
+
+            {% if 'username' in session %}
+                <span class="heart-btn" onclick="toggleLike('{{ product.id }}', this)">
+                    {% if product.is_liked %}❤️{% else %}🤍{% endif %}
+                </span>
+            {% endif %}
+
+            <a href="{{ url_for('product_detail', product_id=product.id) }}">
+                <img id="main-image-featured-{{ product.id }}"
+                     src="{{ product.image_url if product.image_url else 'https://via.placeholder.com/150' }}"
+                     alt="{{ product.name }}">
+                <strong>{{ product.name }}</strong>
+            </a>
+            <div>{{ product.description }}</div>
+            <div>Price: ${{ product.price }}</div>
+            <div>Seller: {{ product.seller_name }}</div>
+
+            {% if product.variants %}
+                <div class="thumbnails">
+                    {% for variant in product.variants %}
+                        {% if variant.image_url %}
+                            <img src="{{ variant.image_url }}"
+                                 onclick="changeMainImage(
+                                     'featured-{{ product.id }}',
+                                     '{{ variant.image_url }}',
+                                     'Color: {{ variant.color }} | Price: ${{ variant.price or product.price }} | Stock: {{ variant.stock }}'
+                                 )" alt="{{ variant.color }}">
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div id="variant-details-featured-{{ product.id }}" class="variant-details">
+                    Default view: Main product
+                </div>
+            {% endif %}
+        </li>
+    {% else %}
+        <li>No featured products yet.</li>
+    {% endfor %}
+</ul>
+
+<hr>
+
+<!-- 🛍️ Normal Products -->
+<h2>Available Products</h2>
+<ul class="product-grid">
+    {% for product in products %}
+        <li class="product">
+            {% if 'username' in session %}
+                <span class="heart-btn" onclick="toggleLike('{{ product.id }}', this)">
+                    {% if product.is_liked %}❤️{% else %}🤍{% endif %}
+                </span>
+            {% endif %}
+
+            <a href="{{ url_for('product_detail', product_id=product.id) }}">
+                <img id="main-image-{{ product.id }}"
+                     src="{{ product.image_url if product.image_url else 'https://via.placeholder.com/150' }}"
+                     alt="{{ product.name }}">
+                <strong>{{ product.name }}</strong>
+            </a>
+            <div>{{ product.description }}</div>
+            <div>Price: ${{ product.price }}</div>
+            <div>Seller: {{ product.seller_name }}</div>
+
+            {% if product.variants %}
+                <div class="thumbnails">
+                    {% for variant in product.variants %}
+                        {% if variant.image_url %}
+                            <img src="{{ variant.image_url }}"
+                                 onclick="changeMainImage(
+                                     '{{ product.id }}',
+                                     '{{ variant.image_url }}',
+                                     'Color: {{ variant.color }} | Price: ${{ variant.price or product.price }} | Stock: {{ variant.stock }}'
+                                 )" alt="{{ variant.color }}">
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div id="variant-details-{{ product.id }}" class="variant-details">
+                    Default view: Main product
+                </div>
+            {% endif %}
+        </li>
+    {% else %}
+        <li>No products available yet.</li>
+    {% endfor %}
+</ul>
+
+
+</body>
+</html>

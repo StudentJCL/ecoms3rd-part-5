@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rider Dashboard</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; margin-bottom: 30px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background: #f0f0f0; }
+        img { width: 80px; height: auto; border-radius: 4px; }
+        button { padding: 5px 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Rider Dashboard</h1>
+
+<h2>Available Deliveries</h2>
+{% if available_orders %}
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Order ID</th><th>Product</th><th>Buyer</th><th>Address</th><th>Phone</th><th>Action</th>
+    </tr>
+    {% for order in available_orders %}
+    <tr>
+        <td>{{ order.order_id }}</td>
+        <td>{{ order.product_name }} (x{{ order.quantity }}) - ${{ order.price }}</td>
+        <td>{{ order.buyer_name }}</td>
+        <td>{{ order.address }}</td>
+        <td>{{ order.phone }}</td>
+        <td>
+            <a href="{{ url_for('rider_claim', order_id=order.order_id) }}">🚚 Claim</a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No available deliveries at the moment.</p>
+{% endif %}
+
+<h2>My Deliveries</h2>
+
+{% if my_deliveries %}
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Order ID</th>
+        <th>Product</th>
+        <th>Buyer</th>
+        <th>Address</th>
+        <th>Phone</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+    {% for order in my_deliveries %}
+    <tr>
+        <td>{{ order.order_id }}</td>
+        <td>{{ order.product_name }} (x{{ order.quantity }}) - ${{ order.price }}</td>
+        <td>{{ order.buyer_name }}</td>
+        <td>{{ order.address }}</td>
+        <td>{{ order.phone }}</td>
+        <td>
+            {% if order.delivery_status == 'ready_for_delivery' %}
+                <span style="color: orange; font-weight: bold;">Ready for Delivery</span>
+            {% elif order.delivery_status == 'out_for_delivery' %}
+                <span style="color: blue; font-weight: bold;">Out for Delivery</span>
+            {% elif order.delivery_status == 'delivered' %}
+                <span style="color: green; font-weight: bold;">Delivered</span>
+            {% elif order.delivery_status == 'returned_to_seller' %}
+                <span style="color: red; font-weight: bold;">Returned to Seller</span>
+            {% else %}
+                {{ order.delivery_status|capitalize }}
+            {% endif %}
+        </td>
+        <td>
+            {% if order.delivery_status == 'ready_for_delivery' %}
+                <a href="{{ url_for('rider_start_delivery', order_id=order.order_id) }}">
+                    🚚 Mark as Out for Delivery
+                </a>
+            {% elif order.delivery_status == 'out_for_delivery' %}
+                <a href="{{ url_for('rider_complete', order_id=order.order_id) }}">
+                    ✅ Mark Delivered
+                </a>
+                |
+                <a href="{{ url_for('rider_return_to_seller', order_id=order.order_id) }}"
+                   onclick="return confirm('Are you sure you want to return this order to the seller?');">
+                   🔄 Return to Seller
+                </a>
+            {% else %}
+                <em>No actions available</em>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>You don’t have any active deliveries.</p>
+{% endif %}
+    <br>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</body>
+</html>

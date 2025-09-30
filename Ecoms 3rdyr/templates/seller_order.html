@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Seller Orders</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; margin-bottom: 30px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        .status-pending { color: orange; font-weight: bold; }
+        .status-approved { color: green; font-weight: bold; }
+        .notify-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .notify-btn:hover { opacity: 0.8; }
+        table img {
+            width: 80px;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        h2 { margin-top: 40px; }
+        button { cursor: pointer; padding: 5px 10px; margin: 2px; }
+    </style>
+</head>
+<body>
+    <h1>Seller Orders Dashboard</h1>
+
+    <h2>Normal Orders</h2>
+    {% if orders %}
+        <table>
+            <tr>
+                <th>Order ID</th>
+                <th>Buyer</th>
+                <th>Product</th>
+                <th>Image</th>
+                <th>Variant</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.order_id }}</td>
+                <td>{{ order.buyer_name }}</td>
+                <td>{{ order.product_name }}</td>
+                <td>
+                    {% if order.image_url %}
+                        <img src="{{ url_for('static', filename='images/' + order.image_url) }}" alt="{{ order.product_name }}">
+                    {% else %}
+                        <img src="https://via.placeholder.com/80" alt="No Image">
+                    {% endif %}
+                </td>
+                <td>{{ order.color }}</td>
+                <td>{{ order.quantity }}</td>
+                <td>${{ order.price }}</td>
+                <td>${{ (order.price * order.quantity)|round(2) }}</td>
+                <td class="status-{{ order.status|lower|replace(' ', '-') }}">
+    {% if order.delivery_status == 'returned_to_seller' %}
+        <span style="color: red; font-weight: bold;">Returned to Seller</span>
+    {% else %}
+        {{ order.status|capitalize }}
+    {% endif %}
+</td>
+<td>
+    {% if order.status == "approved" and order.delivery_status != 'returned_to_seller' %}
+        <a href="{{ url_for('seller_deliver_to_rider', order_id=order.order_id) }}">
+            <button>Deliver</button>
+        </a>
+    {% elif order.status == "pending" %}
+        Waiting for admin approval
+    {% endif %}
+
+    {% if order.delivery_status == 'returned_to_seller' %}
+        <a href="{{ url_for('seller_redeliver_to_rider', order_id=order.order_id) }}">
+            <button style="background: orange; color: white;">Redeliver</button>
+        </a>
+    {% endif %}
+
+    {% if order.seller_notified == 0 %}
+        <form method="POST" action="{{ url_for('notify_seller_order', order_id=order.order_id) }}" style="display:inline;">
+            <button type="submit" class="notify-btn">🔔 Notify Me</button>
+        </form>
+    {% endif %}
+</td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No normal orders yet.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('seller_dashboard') }}">Back to Dashboard</a>
+</body>
+</html>

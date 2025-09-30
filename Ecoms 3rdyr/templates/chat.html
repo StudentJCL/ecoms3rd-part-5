@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat about {{ product.name }}</title>
+</head>
+<body>
+    <h2>Chat about {{ product.name }}</h2>
+
+    <div style="border:1px solid #ccc; padding:10px; max-width:400px; height:300px; overflow-y:scroll;">
+        {% for msg in messages %}
+            <p>
+                <strong>{{ msg.sender_name }}:</strong> {{ msg.message }}
+                <br><small>{{ msg.created_at }}</small>
+            </p>
+        {% else %}
+            <p>No messages yet.</p>
+        {% endfor %}
+    </div>
+
+    <form method="POST">
+        <textarea name="message" placeholder="Type your message..." required></textarea><br>
+        <button type="submit">Send</button>
+    </form>
+
+    <br>
+    <a href="{{ url_for('index') }}">Back to Home</a>
+</body>
+</html>

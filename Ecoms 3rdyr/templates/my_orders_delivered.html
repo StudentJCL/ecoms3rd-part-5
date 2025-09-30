@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Delivered Orders</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        table img {
+            width: 80px;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .review-form { margin-top: 10px; }
+        textarea { width: 100%; height: 60px; }
+        .star-rating input { display: none; }
+        .star-rating label {
+            font-size: 20px;
+            color: #ccc;
+            cursor: pointer;
+        }
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: gold;
+        }
+        .review-display { background: #f9f9f9; padding: 5px; margin-top: 5px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <h1>Delivered Orders</h1>
+
+    {% if orders %}
+        <table>
+            <tr>
+                <th>Product</th>
+                <th>Image</th>
+                <th>Variant</th>
+                <th>Quantity</th>
+                <th>Status</th>
+                <th>Review</th>
+            </tr>
+            {% for order in orders %}
+                <tr>
+                    <td>{{ order.product_name }}</td>
+                    <td>
+                        {% if order.image_url %}
+                            {% if order.image_url.startswith('http') %}
+                                <img src="{{ order.image_url }}" alt="{{ order.product_name }}">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='images/' + order.image_url) }}" alt="{{ order.product_name }}">
+                            {% endif %}
+                        {% else %}
+                            <img src="https://via.placeholder.com/80" alt="No Image">
+                        {% endif %}
+                    </td>
+                    <td>{{ order.color }}</td>
+                    <td>{{ order.quantity }}</td>
+                    <td><span style="color: blue; font-weight: bold;">Delivered</span></td>
+                    <td>
+                        {% if order.reviewed %}
+                            <div class="review-display">
+                                ⭐ {{ order.rating }}/5
+                                <p>{{ order.comment }}</p>
+                            </div>
+                        {% else %}
+                            <!-- ✅ FIXED: use order_id in url_for -->
+                            <form action="{{ url_for('submit_review', order_id=order.id) }}" method="post">
+                                <div class="star-rating">
+                                    {% for i in range(5,0,-1) %}
+                                        <input type="radio" name="rating" id="star{{ i }}-{{ order.id }}" value="{{ i }}" required>
+                                        <label for="star{{ i }}-{{ order.id }}">★</label>
+                                    {% endfor %}
+                                </div>
+                                <textarea name="comment" placeholder="Write your review..." required></textarea><br>
+                                <button type="submit">Submit Review</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No delivered orders yet.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('my_orders') }}">Back to My Orders</a>
+</body>
+</html>

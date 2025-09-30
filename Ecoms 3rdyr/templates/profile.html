@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+</head>
+<body>
+    <h2>Profile - {{ user['username'] }}</h2>
+
+    <!-- Profile Picture Section -->
+    <div>
+        <h3>Profile Picture</h3>
+        {% if user['profile_image'] %}
+            <img src="{{ user['profile_image'] }}"
+                 alt="Profile Picture"
+                 width="120" height="120"
+                 style="border-radius:50%;border:1px solid #ccc;"><br><br>
+
+            <!-- Remove Profile Image Button -->
+            <form method="POST" style="display:inline;">
+                <button type="submit" name="remove_image">Remove Profile Image</button>
+            </form>
+
+        {% else %}
+            <p>No profile picture uploaded yet.</p>
+        {% endif %}
+
+        <!-- Upload New Image -->
+        <form method="POST" enctype="multipart/form-data">
+            <input type="file" name="profile_image" accept="image/*" required>
+            <button type="submit" name="upload_image">Upload</button>
+        </form>
+    </div>
+
+    <hr>
+
+    <!-- Update Info -->
+    <form method="POST">
+        <h3>Update Info</h3>
+        <label>Email:</label><br>
+        <input type="email" name="email" value="{{ user['email'] or '' }}"><br>
+        <label>Address:</label><br>
+        <input type="text" name="address" value="{{ user['address'] or '' }}"><br>
+        <label>Phone:</label><br>
+        <input type="text" name="phone" value="{{ user['phone'] or '' }}"><br><br>
+        <button type="submit" name="update_info">Save Info</button>
+    </form>
+
+    <hr>
+
+ <form method="POST">
+    <h3>Change Password</h3>
+
+    <input type="password" name="current_password" id="current_password" required placeholder="Current Password">
+    <span id="currentPasswordMsg" style="font-size:0.9em;margin-left:5px;"></span>
+    <br><br>
+
+    <input type="password" name="new_password" id="new_password" required placeholder="New Password"><br>
+
+    <!-- Password Requirements -->
+    <div>
+        <p class="requirement" id="length">Minimum 7 characters ❌</p>
+        <p class="requirement" id="number">At least 1 number ❌</p>
+        <p class="requirement" id="uppercase">At least 1 uppercase letter ❌</p>
+    </div>
+
+    <br>
+    <button type="submit" name="change_password" id="changePasswordBtn" disabled>Change Password</button>
+</form>
+
+<script>
+const currentPasswordInput = document.getElementById("current_password");
+const currentPasswordMsg = document.getElementById("currentPasswordMsg");
+const newPasswordInput = document.getElementById("new_password");
+const lengthReq = document.getElementById("length");
+const numberReq = document.getElementById("number");
+const uppercaseReq = document.getElementById("uppercase");
+const changePasswordBtn = document.getElementById("changePasswordBtn");
+
+let currentPasswordValid = false;
+let newPasswordValid = false;
+
+// --- Real-time check for current password ---
+currentPasswordInput.addEventListener("input", () => {
+    const val = currentPasswordInput.value.trim();
+    if(val.length === 0){
+        currentPasswordMsg.textContent = "";
+        currentPasswordValid = false;
+        updateButtonState();
+        return;
+    }
+
+    fetch(`/check_current_password?current_password=${encodeURIComponent(val)}`)
+        .then(res => res.json())
+        .then(data => {
+            if(data.valid){
+                currentPasswordMsg.textContent = "✅ Current password correct";
+                currentPasswordMsg.style.color = "green";
+                currentPasswordValid = true;
+            } else {
+                currentPasswordMsg.textContent = "❌ Current password incorrect";
+                currentPasswordMsg.style.color = "red";
+                currentPasswordValid = false;
+            }
+            updateButtonState();
+        });
+});
+
+// --- Validate new password ---
+function validateNewPassword() {
+    const val = newPasswordInput.value;
+    let validCount = 0;
+
+    if(val.length >= 7){ lengthReq.classList.add("valid"); lengthReq.textContent = "Minimum 7 characters ✅"; validCount++; }
+    else { lengthReq.classList.remove("valid"); lengthReq.textContent = "Minimum 7 characters ❌"; }
+
+    if(/\d/.test(val)){ numberReq.classList.add("valid"); numberReq.textContent = "At least 1 number ✅"; validCount++; }
+    else { numberReq.classList.remove("valid"); numberReq.textContent = "At least 1 number ❌"; }
+
+    if(/[A-Z]/.test(val)){ uppercaseReq.classList.add("valid"); uppercaseReq.textContent = "At least 1 uppercase letter ✅"; validCount++; }
+    else { uppercaseReq.classList.remove("valid"); uppercaseReq.textContent = "At least 1 uppercase letter ❌"; }
+
+    newPasswordValid = (validCount === 3);
+    updateButtonState();
+}
+
+function updateButtonState() {
+    changePasswordBtn.disabled = !(currentPasswordValid && newPasswordValid);
+}
+
+newPasswordInput.addEventListener("input", validateNewPassword);
+window.addEventListener("load", validateNewPassword);
+</script>
+
+    <hr>
+
+    <!-- Seller Section -->
+    <h3>Seller Status</h3>
+    {% if user['is_seller'] %}
+        <p>You are a seller now! 🎉</p>
+    {% elif user.get('has_pending_app') %}
+        <p>Your seller application is under review. Please wait for admin approval.</p>
+    {% else %}
+        <a href="{{ url_for('apply_seller') }}">
+            <button type="button">Apply to Become a Seller</button>
+        </a>
+    {% endif %}
+
+    <br><br>
+    <a href="{{ url_for('index') }}">Back to Home</a>
+</body>
+</html>

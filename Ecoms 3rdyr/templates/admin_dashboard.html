@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+</head>
+<body>
+    <h1>Admin Dashboard</h1>
+    <a href="{{ url_for('admin_orders') }}">
+        <button style="padding:10px; margin-bottom:20px;">View Pending Orders</button>
+    </a>
+    <a href="{{ url_for('admin_purchases') }}">
+        <button style="padding:10px; margin-bottom:20px;">Purchase Logs</button>
+    </a>
+    <a href="{{ url_for('create_rider') }}">
+        <button style="padding:10px; margin-bottom:20px;">Register Rider</button>
+    </a>
+    <h2>Seller Applications</h2>
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>User</th>
+            <th>Email</th>
+            <th>Store</th>
+            <th>Genre</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+        {% for app in applications %}
+        <tr>
+            <td>{{ app.id }}</td>
+            <td>{{ app.username }}</td>
+            <td>{{ app.email }}</td>
+            <td>{{ app.store_name }}</td>
+            <td>{{ app.product_genre }}</td>
+            <td>{{ app.status }}</td>
+            <td>
+                {% if app.status == "pending" %}
+                    <a href="{{ url_for('approve_seller', app_id=app.id) }}">Approve</a> |
+                    <a href="{{ url_for('reject_seller', app_id=app.id) }}">Reject</a>
+                {% else %}
+                    {{ app.status }}
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+       
+    </table>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</body>
+</html>

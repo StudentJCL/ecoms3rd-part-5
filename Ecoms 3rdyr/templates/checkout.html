@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Checkout</title>
+    <style>
+        table img {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Checkout</h1>
+
+{% if items %}
+    <!-- ✅ Always show latest shipping info -->
+    <h2>Shipping Information</h2>
+    <p><strong>Email:</strong> {{ user_info.email }}</p>
+    <p><strong>Phone:</strong> {{ user_info.phone }}</p>
+    <p><strong>Address:</strong> {{ user_info.address }}</p>
+    <a href="{{ url_for('profile') }}">✏️ Edit Profile</a>
+    <hr>
+
+    <form action="{{ url_for('complete_payment') }}" method="POST">
+        <h2>Checkout Review</h2>
+        <table border="1" cellpadding="5" cellspacing="0">
+            <tr>
+                <th>Product</th>
+                <th>Image</th>
+                <th>Variant</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Subtotal</th>
+            </tr>
+            {% set total = 0 %}
+            {% for item in items %}
+            <tr>
+                <td>{{ item.product_name }}</td>
+                <td>
+                    <img src="{{ item.image_url or 'https://via.placeholder.com/100' }}" width="100">
+                </td>
+                <td>{{ item.color }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price }}</td>
+                <td>{{ (item.price * item.quantity)|round(2) }}</td>
+                <input type="hidden" name="quantities" value="{{ item.quantity }}">
+                <input type="hidden" name="cart_ids" value="{{ item.cart_id }}">
+            </tr>
+            {% set total = total + (item.price * item.quantity) %}
+            {% endfor %}
+        </table>
+
+        <h3>Total: ${{ total|round(2) }}</h3>
+
+        <label for="payment_method">Select Payment Method:</label>
+        <select name="payment_method" id="payment_method" required>
+            <option value="">-- Select --</option>
+            <option value="Cash on Hand">Cash on Hand</option>
+            <option value="GCash">GCash</option>
+        </select>
+        <br><br>
+        <button type="submit">Confirm Payment</button>
+    </form>
+{% else %}
+    <p>No items selected for checkout.</p>
+{% endif %}
+
+
+    <br>
+    <a href="{{ url_for('cart') }}">Back to Cart</a>
+</body>
+</html>

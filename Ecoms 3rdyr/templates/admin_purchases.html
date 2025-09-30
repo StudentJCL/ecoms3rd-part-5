@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin - Product Purchases</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: left;
+        }
+        th {
+            background: #f4f4f4;
+        }
+        .checkbox-col {
+            text-align: center;
+        }
+        .featured {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+    <script>
+        function toggleFeatured(productId, checkbox) {
+            fetch(`/admin/toggle_featured/${productId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ is_featured: checkbox.checked ? 1 : 0 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message);
+            })
+            .catch(err => {
+                alert("Error updating featured status.");
+                checkbox.checked = !checkbox.checked; // rollback on error
+            });
+        }
+    </script>
+</head>
+<body>
+    <h2>Admin - Product Purchases</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Seller</th>
+                <th>Total Purchases</th>
+                <th>Unique Buyers</th>
+                <th class="checkbox-col">Featured</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.seller_name }}</td>
+                <td>{{ product.total_purchases }}</td>
+                <td>{{ product.unique_buyers }}</td>
+                <td class="checkbox-col">
+                    <input type="checkbox"
+                           {% if product.is_featured %}checked{% endif %}
+                           onchange="toggleFeatured({{ product.id }}, this)">
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No approved product purchases yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <br>
+    <a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+</body>
+</html>

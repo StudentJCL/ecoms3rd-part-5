@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .requirement {
+            font-size: 0.9em;
+            color: red;
+        }
+        .requirement.valid {
+            color: green;
+        }
+        .strength-bar {
+            height: 10px;
+            width: 100%;
+            background: #ccc;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            background: red;
+            transition: width 0.3s;
+        }
+        .strength-text {
+            font-size: 0.9em;
+            margin-top: 2px;
+        }
+        #usernameMsg {
+            font-size: 0.9em;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Register</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul>
+            {% for category, msg in messages %}
+                <li style="color: {% if category=='error' %}red{% else %}green{% endif %}">
+                    {{ msg }}
+                </li>
+            {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" id="registerForm">
+        <!-- Username -->
+        <label>Username:</label><br>
+        <input type="text" name="username" id="username" required>
+        <span id="usernameMsg"></span><br><br>
+
+        <!-- Password -->
+        <label>Password:</label><br>
+        <input type="password" name="password" id="password" required><br>
+        
+        <!-- Requirements -->
+        <div>
+            <p class="requirement" id="length">Minimum 7 characters ❌</p>
+            <p class="requirement" id="number">At least 1 number ❌</p>
+            <p class="requirement" id="uppercase">At least 1 uppercase letter ❌</p>
+        </div>
+
+        <!-- Strength Meter -->
+        <div class="strength-bar">
+            <div class="strength-fill" id="strengthFill"></div>
+        </div>
+        <div class="strength-text" id="strengthText">Strength: Weak</div>
+
+        <br>
+        <button type="submit" id="submitBtn" disabled>Register</button>
+    </form>
+    <a href="{{ url_for('index') }}">
+    <button type="button">Back to Home</button>
+</a>
+    <br>
+    <a href="{{ url_for('login') }}">Already have an account? Login</a>
+
+    <script>
+        // Password Validation
+        const passwordInput = document.getElementById("password");
+        const lengthReq = document.getElementById("length");
+        const numberReq = document.getElementById("number");
+        const uppercaseReq = document.getElementById("uppercase");
+        const submitBtn = document.getElementById("submitBtn");
+        const strengthFill = document.getElementById("strengthFill");
+        const strengthText = document.getElementById("strengthText");
+
+        function validatePassword() {
+            const val = passwordInput.value;
+            let validCount = 0;
+
+            // Length
+            if (val.length >= 7) {
+                lengthReq.classList.add("valid");
+                lengthReq.textContent = "Minimum 7 characters ✅";
+                validCount++;
+            } else {
+                lengthReq.classList.remove("valid");
+                lengthReq.textContent = "Minimum 7 characters ❌";
+            }
+
+            // Number
+            if (/\d/.test(val)) {
+                numberReq.classList.add("valid");
+                numberReq.textContent = "At least 1 number ✅";
+                validCount++;
+            } else {
+                numberReq.classList.remove("valid");
+                numberReq.textContent = "At least 1 number ❌";
+            }
+
+            // Uppercase
+            if (/[A-Z]/.test(val)) {
+                uppercaseReq.classList.add("valid");
+                uppercaseReq.textContent = "At least 1 uppercase letter ✅";
+                validCount++;
+            } else {
+                uppercaseReq.classList.remove("valid");
+                uppercaseReq.textContent = "At least 1 uppercase letter ❌";
+            }
+
+            // Enable submit only if all requirements are met
+            submitBtn.disabled = validCount !== 3;
+
+            // Strength Meter
+            let strength = 0;
+            if (val.length >= 7) strength++;
+            if (/\d/.test(val)) strength++;
+            if (/[A-Z]/.test(val)) strength++;
+            if (/[\W_]/.test(val)) strength++; // bonus for special char
+
+            const width = (strength / 4) * 100;
+            strengthFill.style.width = width + "%";
+
+            if (strength <= 1) {
+                strengthFill.style.background = "red";
+                strengthText.textContent = "Strength: Weak";
+            } else if (strength === 2 || strength === 3) {
+                strengthFill.style.background = "orange";
+                strengthText.textContent = "Strength: Medium";
+            } else {
+                strengthFill.style.background = "green";
+                strengthText.textContent = "Strength: Strong";
+            }
+        }
+
+        passwordInput.addEventListener("input", validatePassword);
+
+        // Live Username Availability
+        const usernameInput = document.getElementById("username");
+        const usernameMsg = document.getElementById("usernameMsg");
+
+        usernameInput.addEventListener("input", () => {
+            const val = usernameInput.value.trim();
+            if (val.length === 0) {
+                usernameMsg.textContent = "";
+                return;
+            }
+
+            fetch(`/check_username?username=${encodeURIComponent(val)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.available) {
+                        usernameMsg.textContent = "✅ Username is available";
+                        usernameMsg.style.color = "green";
+                    } else {
+                        usernameMsg.textContent = "❌ Username is already taken";
+                        usernameMsg.style.color = "red";
+                    }
+                })
+                .catch(() => {
+                    usernameMsg.textContent = "";
+                });
+        });
+    </script>
+</body>
+</html>

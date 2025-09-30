@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Seller Dashboard</title>
+    <style>
+        .product-item {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px;
+            display: inline-block;
+            width: 180px;
+            vertical-align: top;
+            border-radius: 5px;
+        }
+        .thumbnails img {
+            width: 50px;
+            height: 50px;
+            margin: 2px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        .thumbnails img:hover {
+            opacity: 1;
+        }
+        .out-of-stock-notif {
+            color: red;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        .chat-box {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        .chat-header {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .chat-preview {
+            font-style: italic;
+            color: #555;
+        }
+    </style>
+    <script>
+        // Switch main image when clicking a thumbnail
+        function changeMainImage(productId, newUrl) {
+            const mainImg = document.getElementById("main-image-" + productId);
+            if (mainImg) {
+                mainImg.src = newUrl;
+            }
+        }
+
+        // Show out-of-stock notifications
+        function showOutOfStock() {
+            document.querySelectorAll('li[data-product-id]').forEach(li => {
+                const stockData = li.querySelector('.variant-stock-data').textContent.split(',');
+                const notif = li.querySelector('.out-of-stock-notif');
+                for (let s of stockData) {
+                    if (parseInt(s) <= 0) {
+                        notif.style.display = 'inline';
+                        break;
+                    }
+                }
+            });
+        }
+
+        window.onload = showOutOfStock;
+    </script>
+</head>
+<body>
+    <h1>My Store</h1>
+    <a href="{{ url_for('add_product') }}"><button>Add Product</button></a>
+    <a href="{{ url_for('seller_orders') }}"><button>Orders</button></a>
+    <a href="{{ url_for('seller_completed_orders') }}" class="btn-back">📦 View Completed Orders</a>
+    <br><br>
+
+    <!-- Category filter -->
+    <form method="GET" action="{{ url_for('seller_dashboard') }}">
+        <label for="category">Filter by Category:</label>
+        <select name="category" id="category" onchange="this.form.submit()">
+            <option value="">-- All Categories --</option>
+            <option value="Mobile Phones & Accessories" {% if selected_category=='Mobile Phones & Accessories' %}selected{% endif %}>Mobile Phones & Accessories</option>
+            <option value="Laptops, Desktops & Monitors" {% if selected_category=='Laptops, Desktops & Monitors' %}selected{% endif %}>Laptops, Desktops & Monitors</option>
+            <option value="Audio & Video Equipment" {% if selected_category=='Audio & Video Equipment' %}selected{% endif %}>Audio & Video Equipment</option>
+            <option value="Smart Home Devices" {% if selected_category=='Smart Home Devices' %}selected{% endif %}>Smart Home Devices</option>
+            <option value="Cameras & Photography" {% if selected_category=='Cameras & Photography' %}selected{% endif %}>Cameras & Photography</option>
+            <option value="Wearable Technology" {% if selected_category=='Wearable Technology' %}selected{% endif %}>Wearable Technology</option>
+        </select>
+    </form>
+    <br>
+
+    {% if products %}
+        {% for product in products %}
+            <li class="product-item" data-product-id="{{ product.id }}">
+                <!-- Pick the first variant with an image -->
+                {% set first_variant_image = (product.variants | selectattr('image_url') | map(attribute='image_url') | list | first) %}
+
+                <!-- Main Image (first variant) -->
+                <img id="main-image-{{ product.id }}" 
+                     src="{{ first_variant_image or 'https://via.placeholder.com/150' }}" 
+                     alt="{{ product.name }}" width="150"><br>
+
+                <strong>{{ product.name }}</strong>
+                <span class="out-of-stock-notif" style="display:none;">(Some variants out of stock!)</span>
+                <p>{{ product.description }}</p>
+                <p>Price: ${{ product.price }}</p>
+
+                <!-- Variant Thumbnails -->
+                {% if product.variants %}
+                    <div class="thumbnails">
+                        {% for v in product.variants %}
+                            {% if v.image_url %}
+                                <img src="{{ v.image_url }}" 
+                                     alt="Variant {{ v.color }}" 
+                                     onclick="changeMainImage('{{ product.id }}', '{{ v.image_url }}')">
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <a href="{{ url_for('edit_product', product_id=product.id) }}">Edit</a> |
+                <a href="{{ url_for('delete_product', product_id=product.id) }}">Delete</a>
+
+                <!-- Hidden stock info -->
+                <span class="variant-stock-data" style="display:none;">
+                    {% for v in product.variants %}
+                        {{ v.stock }}{% if not loop.last %},{% endif %}
+                    {% endfor %}
+                </span>
+            </li>
+        {% endfor %}
+    {% else %}
+        <p>No products found in this category.</p>
+    {% endif %}
+
+    <h2>Customer Chats</h2>
+    {% if chats %}
+        {% for chat in chats %}
+            <div class="chat-box">
+                <div class="chat-header">
+                    Conversation with <strong>{{ chat.buyer_name }}</strong> 
+                    (about <em>{{ chat.product_name }}</em>)
+                </div>
+                <div class="chat-preview">
+                    Last message: {{ chat.last_message }} <br>
+                    <small>{{ chat.last_time }}</small>
+                </div>
+                <a href="{{ url_for('chat', product_id=chat.product_id, other_user_id=chat.buyer_id) }}">
+                    <button>Open Chat</button>
+                </a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No customer chats yet.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('index') }}">Back to Homepage</a>
+</body>
+</html>
